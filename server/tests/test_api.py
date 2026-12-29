@@ -261,6 +261,25 @@ def test_when_the_model_fails_the_answer_can_be_sent_again(person, model, monkey
     assert reply(browser, interview, 1, "It says: if item.stock < 1").status_code == 200
 
 
+def test_a_topic_without_a_provable_question_is_skipped(person, model, monkeypatch):
+    browser = person()
+    interview = begin(browser)
+    first = browser.get(f"/api/interviews/{interview}").json()["topics"][0]["name"]
+    real = model.question
+
+    def only_the_second_topic(prompt):
+        idea = real(prompt)
+        if f"Topic: {first}\n" in prompt:
+            idea["points"] = [{"point": "It uses magic", "quote": "import magic_that_isnt_there"}]
+        return idea
+
+    monkeypatch.setattr(model, "question", only_the_second_topic, raising=False)
+    assert ask(browser, interview)["questions"][0]["topic"] == 1
+    monkeypatch.setattr(model, "question", lambda prompt: only_the_second_topic(f"Topic: {first}\n{prompt}"))
+    other = begin(browser)
+    assert browser.post(f"/api/interviews/{other}/next").status_code == 503
+
+
 def test_the_daily_limit(person, pool):
     browser = person()
     project = add_project(browser)

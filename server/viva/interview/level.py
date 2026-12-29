@@ -52,10 +52,10 @@ def skill(answers: Sequence[Answered], topic: int | None = None) -> Skill:
     return Skill(value, float(np.sqrt((likely * (_SKILL - value) ** 2).sum())))
 
 
-def next_topic(answers: Sequence[Answered], topics: int) -> int:
-    """Every topic gets a turn. After that, the one we know the least about."""
+def topic_order(answers: Sequence[Answered], topics: int) -> list[int]:
+    """Which topic is next. Every topic gets a turn. After that, the one we know the least about."""
     asked = [sum(a.topic == topic for a in answers) for topic in range(topics)]
-    return min(range(topics), key=lambda t: (asked[t], -skill(answers, t).unsure, t))
+    return sorted(range(topics), key=lambda t: (asked[t], -skill(answers, t).unsure, t))
 
 
 def next_level(answers: Sequence[Answered], topic: int) -> int:

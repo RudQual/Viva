@@ -19,6 +19,12 @@ from .proof import Proof, find, prove
 log = logging.getLogger(__name__)
 
 Search = Callable[[str], list[Passage]]
+
+
+class NoProof(ModelError):
+    """The model can't write a question about this topic that the project proves."""
+
+
 MAX_ANSWER = 4_000
 HINTED = 0.5  # a point that only comes after a second question counts half
 
@@ -200,7 +206,7 @@ class Interviewer:
             extra = "\n\nYour last try didn't have two points with a quote that is really in a passage."
             if invented:
                 extra += f" This one isn't in any: {invented[0][:200]!r}."
-        raise ModelError("The model couldn't write a question it can prove")
+        raise NoProof(f"The model couldn't write a question it can prove about {topic.name}")
 
     def mark(self, question: Question, answer: str) -> Marks:
         """Marks a first answer."""

@@ -11,8 +11,8 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 from pydantic import TypeAdapter
 
-from viva.interview.interviewer import Interviewer, Marks, Point, Question, Topic, Verdict
-from viva.interview.level import Answered, next_level, next_topic, skill
+from viva.interview.interviewer import Interviewer, Marks, NoProof, Point, Question, Topic, Verdict
+from viva.interview.level import Answered, next_level, skill, topic_order
 from viva.llm.client import Model
 from viva.projects import Library
 from viva.sources.passages import Passage
@@ -158,14 +158,21 @@ class Interviews:
         if interview["finished_at"] or (questions and questions[-1]["state"] != "done"):
             return
         answered = self._answered(questions)
-        number = next_topic(answered, len(interview["topics"]))
-        topic = Topic(**interview["topics"][number])
-        question = Interviewer(self._model_for(user_id)).question(
-            topic,
-            next_level(answered, number),
-            self._passages(interview["project_id"], topic, questions),
-            [q["text"] for q in questions],
-        )
+        interviewer = Interviewer(self._model_for(user_id))
+        order = topic_order(answered, len(interview["topics"]))[:3]
+        for number in order:
+            topic = Topic(**interview["topics"][number])
+            try:
+                question = interviewer.question(
+                    topic,
+                    next_level(answered, number),
+                    self._passages(interview["project_id"], topic, questions),
+                    [q["text"] for q in questions],
+                )
+                break
+            except NoProof:  # there may be too little about this topic, so take another one
+                if number == order[-1]:
+                    raise
         with self._pool.connection() as db:
             db.execute(
                 "INSERT INTO questions VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",

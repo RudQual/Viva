@@ -2,7 +2,7 @@ import pytest
 
 from viva.interview import interviewer as iv
 from viva.interview.interviewer import Interviewer, Marks, Topic, Verdict
-from viva.interview.level import Answered, next_level, next_topic, skill
+from viva.interview.level import Answered, next_level, skill, topic_order
 from viva.interview.proof import find, prove
 from viva.llm.client import ModelError
 from viva.sources.passages import Passage
@@ -203,7 +203,7 @@ def test_other_topics_count_less():
 def test_every_topic_gets_a_turn():
     asked = []
     for _ in range(6):
-        asked.append(Answered(next_topic(asked, 3), 3, 0.5))
+        asked.append(Answered(topic_order(asked, 3)[0], 3, 0.5))
     assert sorted(a.topic for a in asked) == [0, 0, 1, 1, 2, 2]
 
 
@@ -219,7 +219,7 @@ def test_the_skill_that_is_found_is_the_real_one():
         real = random.uniform(1, 5)
         done: list[Answered] = []
         for _ in range(12):
-            topic = next_topic(done, 4)
+            topic = topic_order(done, 4)[0]
             level = next_level(done, topic)
             points = random.binomial(3, expected(real, level))  # three points, each said or not
             done.append(Answered(topic, level, points / 3))

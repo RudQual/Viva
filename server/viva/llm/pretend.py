@@ -20,8 +20,11 @@ class PretendModel:
         }
 
     def question(self, prompt: str) -> dict:
-        title, body = re.search(r'<passage file="[^"]*" about="([^"]*)">\n(.*?)\n</passage>', prompt, re.S).groups()
-        lines = [line.strip() for line in body.split("\n") if len(re.sub(r"\W", "", line)) >= 12]
+        for name, body in re.findall(r'<passage file="[^"]*" about="([^"]*)">\n(.*?)\n</passage>', prompt, re.S):
+            lines = [line.strip() for line in body.split("\n") if len(re.sub(r"\W", "", line)) >= 12]
+            title = name
+            if len(lines) >= 3:
+                break
         asked = prompt.count("\n- ")
         chosen = (lines[asked:] + lines)[:3]
         return {
