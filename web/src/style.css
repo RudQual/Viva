@@ -20,6 +20,7 @@ body {
   background: var(--desk);
   color: var(--ink);
   font: 17px/1.55 'Instrument Sans Variable', system-ui, sans-serif;
+  overflow-wrap: anywhere;
 }
 
 h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 20px; text-wrap: balance; }
@@ -116,7 +117,7 @@ mark[data-verdict='wrong'] { background: none; text-decoration: underline wavy v
 .result > div { flex: 1 1 300px; }
 .result h1 { font-size: clamp(24px, 3.4vw, 32px); margin-bottom: 8px; }
 .result p { margin: 0; }
-.number { font-size: 84px; line-height: 1; font-weight: 700; letter-spacing: -0.05em; }
+.number { font-size: 84px; line-height: 1; font-weight: 700; white-space: nowrap; }
 .number small { font-size: 20px; font-weight: 500; letter-spacing: 0; }
 .bars { margin-top: 24px; display: grid; gap: 12px; }
 .bars li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 2.4em; gap: 14px; align-items: center; }

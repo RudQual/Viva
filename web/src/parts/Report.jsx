@@ -9,7 +9,7 @@ const Report = ({ interview }) => {
       <div className="result">
         <p className="number">{level.toFixed(1)}<small> of 5</small></p>
         <div>
-          <h1>Your level: {WORDS[Math.round(level)]}</h1>
+          <h1>Your level: {WORDS[Math.floor(level)]}</h1>
           <p>
             After {questions.length} questions the real level is probably between {Math.max(0, level - unsure).toFixed(1)} and {Math.min(5, level + unsure).toFixed(1)}.
             More questions make this more exact.
