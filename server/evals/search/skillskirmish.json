@@ -1,0 +1,403 @@
+{
+ "about": "44 questions about SkillSkirmish, written by Claude after reading the code. `answers` says which passage is right: the file, and words that are in it.",
+ "project": "https://github.com/PrathamAgarwal1/SkillSkirmish",
+ "commit": "f11843135d26edb04c64cd1217bed5cf22f3c37e",
+ "questions": [
+  {
+   "question": "How does the server make sure only one copy of it does a scheduled job?",
+   "answers": [
+    {
+     "path": "server/utils/lease.js",
+     "contains": "const acquire"
+    }
+   ]
+  },
+  {
+   "question": "What stops a user from reading files outside of their project folder?",
+   "answers": [
+    {
+     "path": "server/utils/access.js",
+     "contains": "escapes the project root"
+    }
+   ]
+  },
+  {
+   "question": "How are environment variables of a project protected in the database?",
+   "answers": [
+    {
+     "path": "server/utils/secrets.js",
+     "contains": "const encrypt"
+    }
+   ]
+  },
+  {
+   "question": "What happens to running requests when a new version of the server is deployed?",
+   "answers": [
+    {
+     "path": "server/utils/lifecycle.js",
+     "contains": "isDraining"
+    }
+   ]
+  },
+  {
+   "question": "How do you limit what a program in a container can do to the host?",
+   "answers": [
+    {
+     "path": "server/sandbox/dockerDriver.js",
+     "contains": "'--cap-drop'"
+    }
+   ]
+  },
+  {
+   "question": "Why can't somebody guess passwords thousands of times?",
+   "answers": [
+    {
+     "path": "server/middleware/limits.js",
+     "contains": "failuresOnly"
+    }
+   ]
+  },
+  {
+   "question": "How do several servers share the same request counters?",
+   "answers": [
+    {
+     "path": "server/middleware/limitStore.js",
+     "contains": "class LimitStore"
+    }
+   ]
+  },
+  {
+   "question": "What prevents one person from flooding the chat with messages?",
+   "answers": [
+    {
+     "path": "server/realtime/limits.js",
+     "contains": "burst: 10"
+    }
+   ]
+  },
+  {
+   "question": "How are passwords stored?",
+   "answers": [
+    {
+     "path": "server/models/User.js",
+     "contains": "bcrypt.genSalt"
+    }
+   ]
+  },
+  {
+   "question": "How does the server know which user a login token belongs to?",
+   "answers": [
+    {
+     "path": "server/utils/tokens.js",
+     "contains": "Not a session token"
+    }
+   ]
+  },
+  {
+   "question": "How many old versions of a published app are kept?",
+   "answers": [
+    {
+     "path": "server/services/deployService.js",
+     "contains": "for (const v of ready.slice(KEEP_VERSIONS))"
+    }
+   ]
+  },
+  {
+   "question": "How do you check that a newly published app really started?",
+   "answers": [
+    {
+     "path": "server/services/deployService.js",
+     "contains": "const waitForHttp"
+    }
+   ]
+  },
+  {
+   "question": "How is a private app kept away from strangers?",
+   "answers": [
+    {
+     "path": "server/sandbox/appAccess.js",
+     "contains": "async function gate"
+    }
+   ]
+  },
+  {
+   "question": "What if two edits to the same file don't fit together any more?",
+   "answers": [
+    {
+     "path": "server/utils/textEdits.js",
+     "contains": "const conflict"
+    }
+   ]
+  },
+  {
+   "question": "How often is a document that people edit together written to the database?",
+   "answers": [
+    {
+     "path": "server/services/collabManager.js",
+     "contains": "function startAutoSave"
+    }
+   ]
+  },
+  {
+   "question": "How is the rating of a player changed after a match?",
+   "answers": [
+    {
+     "path": "server/battles/battleManager.js",
+     "contains": "const kFactor"
+    }
+   ]
+  },
+  {
+   "question": "What if a player's internet drops during a battle?",
+   "answers": [
+    {
+     "path": "server/battles/battleManager.js",
+     "contains": "disconnectTimer = "
+    }
+   ]
+  },
+  {
+   "question": "How do you make sure a solution isn't written only for the visible examples?",
+   "answers": [
+    {
+     "path": "server/battles/judge.js",
+     "contains": "const HIDDEN_RANDOM"
+    }
+   ]
+  },
+  {
+   "question": "When are two results of a program the same?",
+   "answers": [
+    {
+     "path": "server/battles/judge.js",
+     "contains": "const canonical"
+    }
+   ]
+  },
+  {
+   "question": "How do you avoid showing a player a question they already had?",
+   "answers": [
+    {
+     "path": "server/questions/bank.js",
+     "contains": "const seenIds"
+    }
+   ]
+  },
+  {
+   "question": "What happens when creating new questions with AI keeps failing?",
+   "answers": [
+    {
+     "path": "server/questions/bank.js",
+     "contains": "const AI_COOLDOWN_MS"
+    }
+   ]
+  },
+  {
+   "question": "How do you compare the skills of two people?",
+   "answers": [
+    {
+     "path": "server/utils/matchmaking.js",
+     "contains": "function cosineSimilarity"
+    }
+   ]
+  },
+  {
+   "question": "Does somebody who waits longer get matched more easily?",
+   "answers": [
+    {
+     "path": "server/utils/matchmaking.js",
+     "contains": "function queueTimeBonus"
+    }
+   ]
+  },
+  {
+   "question": "What happens to a skill nobody practises for a while?",
+   "answers": [
+    {
+     "path": "server/workers/skillDecay.js",
+     "contains": "const computeDecay"
+    }
+   ]
+  },
+  {
+   "question": "How do you stop a harmful package name from becoming a shell command?",
+   "answers": [
+    {
+     "path": "server/utils/packageManager.js",
+     "contains": "const VALID_NPM"
+    }
+   ]
+  },
+  {
+   "question": "How do voice calls get through a strict firewall?",
+   "answers": [
+    {
+     "path": "server/voice/iceServers.js",
+     "contains": "CREDENTIAL_TTL_SECONDS"
+    }
+   ]
+  },
+  {
+   "question": "Why does cloning a repository in the browser go through your server?",
+   "answers": [
+    {
+     "path": "server/routes/gitProxy.js",
+     "contains": "const HOSTS"
+    }
+   ]
+  },
+  {
+   "question": "How do you know which website to send somebody back to after signing in with Google?",
+   "answers": [
+    {
+     "path": "server/routes/googleAuth.js",
+     "contains": "const returnOrigin"
+    }
+   ]
+  },
+  {
+   "question": "How is it noticed that a signed-in account was banned?",
+   "answers": [
+    {
+     "path": "server/utils/blocked.js",
+     "contains": "const refresh"
+    }
+   ]
+  },
+  {
+   "question": "How do servers ask each other for something that only one of them knows?",
+   "answers": [
+    {
+     "path": "server/utils/cluster.js",
+     "contains": "const ask"
+    }
+   ]
+  },
+  {
+   "question": "How is the database saved so it can be brought back later?",
+   "answers": [
+    {
+     "path": "server/scripts/backup.js",
+     "contains": "const BATCH"
+    }
+   ]
+  },
+  {
+   "question": "Which settings does the server check before it starts?",
+   "answers": [
+    {
+     "path": "server/config/env.js",
+     "contains": "JWT_SECRET is not set"
+    }
+   ]
+  },
+  {
+   "question": "How are log lines of the same request connected?",
+   "answers": [
+    {
+     "path": "server/utils/logger.js",
+     "contains": "const VALID_ID"
+    }
+   ]
+  },
+  {
+   "question": "What does the AI get to see when it repairs a failed run?",
+   "answers": [
+    {
+     "path": "server/services/fixService.js",
+     "contains": "const proposeFix"
+    }
+   ]
+  },
+  {
+   "question": "Are answers of the language model reused?",
+   "answers": [
+    {
+     "path": "server/services/aiService.js",
+     "contains": "const cache = new Map()"
+    }
+   ]
+  },
+  {
+   "question": "How is a drawing turned into a picture file without a browser?",
+   "answers": [
+    {
+     "path": "server/battles/rasterize.js",
+     "contains": "minimal PNG encoder"
+    }
+   ]
+  },
+  {
+   "question": "How do files a program creates get back into the project?",
+   "answers": [
+    {
+     "path": "server/sandbox/fileSync.js",
+     "contains": "async function reconcileProject"
+    }
+   ]
+  },
+  {
+   "question": "How does it know which libraries a project without a package.json needs?",
+   "answers": [
+    {
+     "path": "server/sandbox/scaffold.js",
+     "contains": "function importsOf"
+    }
+   ]
+  },
+  {
+   "question": "How can the browser pause a Python program at a line?",
+   "answers": [
+    {
+     "path": "client/src/runtime/debugger.py",
+     "contains": "def on_call"
+    }
+   ]
+  },
+  {
+   "question": "What happens to breakpoints when lines are added above them?",
+   "answers": [
+    {
+     "path": "client/src/runtime/breakpoints.js",
+     "contains": "shiftBreakpoints"
+    }
+   ]
+  },
+  {
+   "question": "How does a Python program in the browser wait for the user to type something?",
+   "answers": [
+    {
+     "path": "client/src/runtime/pyodide.worker.js",
+     "contains": "Atomics.wait(stdinShared.flag"
+    }
+   ]
+  },
+  {
+   "question": "How are colours removed from terminal output?",
+   "answers": [
+    {
+     "path": "client/src/runtime/webcontainer.js",
+     "contains": "const ANSI"
+    }
+   ]
+  },
+  {
+   "question": "Where does the C++ compiler in the browser come from?",
+   "answers": [
+    {
+     "path": "client/src/runtime/cpp.worker.js",
+     "contains": "const CLANG_URL"
+    }
+   ]
+  },
+  {
+   "question": "How many programs can run at once, and what happens to the others?",
+   "answers": [
+    {
+     "path": "server/utils/queue.js",
+     "contains": "const createQueue"
+    }
+   ]
+  }
+ ]
+}
