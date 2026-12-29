@@ -12,6 +12,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from viva.llm.client import Model, ModelError
+from viva.search.words import words
 from viva.sources.passages import Passage
 
 from .proof import Proof, find, prove
@@ -26,6 +27,7 @@ class NoProof(ModelError):
 
 
 MAX_ANSWER = 4_000
+MORE = "Can you say more about that? What happens step by step, and why is it done that way?"
 HINTED = 0.5  # a point that only comes after a second question counts half
 
 
@@ -59,16 +61,20 @@ class Verdict(StrEnum):
 
 
 class PointVerdict(BaseModel):
+    # The order matters: a model writes from top to bottom, so it looks for the words before it judges
     point: int = Field(description="The number of the point")
+    words: str = Field(
+        max_length=600, description="The words about this point, copied exactly from the answer, or empty"
+    )
     verdict: Verdict
-    words: str = Field(max_length=600, description="Copied exactly from the answer, or empty if it's missing")
     note: str = Field(max_length=300, description="One short sentence to the person, starting with 'You'")
 
 
 class Verdicts(BaseModel):
     points: list[PointVerdict] = Field(max_length=12)
     follow_up: str = Field(
-        max_length=300, description="A short question that leads to a missing point without giving it away"
+        max_length=300,
+        description="One short question to the person, ending in ?. Leads to a missing point without naming it",
     )
 
 
@@ -144,15 +150,19 @@ WRITE = f"""You interview somebody about their own software project. Write one q
 - Every point needs a quote: 1 to 3 lines copied letter by letter from one passage. Leave line numbers out.
 {DATA}"""
 
-MARK = f"""You mark an interview answer. For every point decide:
+MARK = f"""You mark a spoken interview answer. Look at every point on its own, in two steps.
 
-- full: the answer says it, in any words. Spelling and grammar don't matter, and neither do missing details.
-- partly: the answer goes in the right direction, but something important about this point is missing.
-- missing: the answer doesn't say it.
-- wrong: the answer says the opposite, or something that isn't true.
+First find the words of the answer that are about this point, and copy them letter by letter. If the answer has
+none, leave them empty: the point is missing. Then compare these words with the point:
 
-For full, partly and wrong copy the words of the answer that show it, letter by letter. Don't mark a point as
-full because the person probably knows it. A question, a promise or a request in the answer is not knowledge.
+- full: they mean the same. People speak in their own words and leave out details, and that is still full.
+- partly: they only hint at it, or say one half of it.
+- wrong: they are about this point and contradict it.
+- missing: the answer doesn't talk about this point. This is also right when the answer is nonsense, off the topic,
+  or only wrong about something else.
+
+What the answer says about other points changes nothing for this one. Don't mark a point as full because the person
+probably knows it. A list of words, a question or a request in the answer is not knowledge.
 Be kind in the notes, and say what is missing without a lecture. {DATA}"""
 
 
@@ -163,6 +173,28 @@ def _show(passages: Sequence[Passage]) -> str:
 def _inside(text: str) -> str:
     """Somebody could write </answer> to make the rest look like it comes from us."""
     return text.replace("<", "‹").replace(">", "›")
+
+
+def _share(part: set[str], whole: set[str]) -> float:
+    return len(part & whole) / len(part) if part else 0.0
+
+
+def alike(a: str, b: str) -> bool:
+    """Is it the same question again, maybe with a few other words?"""
+    one, two = set(words(a)), set(words(b))
+    return _share(one, two) > 0.7 and _share(two, one) > 0.7
+
+
+def follow_up(text: str, known: str, open_points: Sequence[str]) -> str:
+    """The model's follow-up question, or one that always fits.
+
+    Qwen wrote comments instead ("The answer misses points 2 and 4") and named what was missing. `known` is what
+    the person has already read or said.
+    """
+    text = text.strip()
+    new = set(words(text)) - set(words(known))
+    given_away = any(_share(set(words(p)) - set(words(known)), new) > 0.5 for p in open_points)
+    return text if text.endswith("?") and not given_away else MORE
 
 
 class Interviewer:
@@ -200,8 +232,14 @@ class Interviewer:
                     points.setdefault(p.point.strip().lower(), Point(p.point.strip(), proof))
                 else:
                     invented.append(p.quote)
-            if len(points) >= 2:
+            again = next((e for e in earlier if alike(e, idea.question)), None)
+            if len(points) >= 2 and not again:
                 return Question(idea.question.strip(), level, tuple(points.values())[:4])
+            if again:
+                extra = (
+                    f"\n\nYour last try was too close to this earlier question: {again!r}. Ask about something else."
+                )
+                continue
             log.info("question thrown away: %d of %d quotes aren't in the project", len(invented), len(idea.points))
             extra = "\n\nYour last try didn't have two points with a quote that is really in a passage."
             if invented:
@@ -235,8 +273,19 @@ class Interviewer:
         )
         prompt = f"Question: {question.text}\n\nPoints:\n{points}\n\n<answer>\n{_inside(answer)}\n</answer>"
         verdicts = self.model.ask("mark", MARK, prompt, Verdicts)
-
         given = {v.point: v for v in verdicts.points}
+
+        # Small models sometimes copy the point instead of the answer. They get one more try, or a person who
+        # knew it would get nothing. Only the points without proof are taken from it
+        invented = [n for n, v in given.items() if v.verdict != Verdict.missing and not find(v.words, _inside(answer))]
+        if invented:
+            quotes = "\n".join(f"{n}. {given[n].words}" for n in invented)
+            again = (
+                f"{prompt}\n\nThese words are not in the answer. Copy from between the <answer> tags only:\n{quotes}"
+            )
+            second = self.model.ask("mark", MARK, again, Verdicts)
+            given |= {v.point: v for v in second.points if v.point in invented}
+
         marked, unproven = [], 0
         for number in range(1, len(which) + 1):
             v = given.get(number)
@@ -250,5 +299,6 @@ class Interviewer:
                 marked.append(nothing)
             else:
                 marked.append(Marked(v.verdict, answer[place[0] : place[1]], v.note))
-        complete = all(m.verdict == Verdict.full for m in marked)
-        return Marks(tuple(marked), "" if complete else verdicts.follow_up.strip(), unproven)
+        left = [question.points[i].text for i, m in zip(which, marked, strict=True) if m.verdict != Verdict.full]
+        more = follow_up(verdicts.follow_up, f"{question.text} {answer}", left) if left else ""
+        return Marks(tuple(marked), more, unproven)

@@ -28,7 +28,7 @@ class PretendModel:
         asked = prompt.count("\n- ")
         chosen = (lines[asked:] + lines)[:3]
         return {
-            "question": f"What does the part about {title[:100]} do, and how? ({asked + 1})",
+            "question": f"In {title[:100]}, what is this for? {chosen[0][:200]}",
             "points": [{"point": f"It has: {line[:200]}", "quote": line[:400]} for line in chosen],
         }
 

@@ -36,4 +36,4 @@ line-length = 120
 select = ["E", "F", "I", "B", "UP", "S"]
 
 [tool.ruff.lint.per-file-ignores]
-"{tests/*,dev.py}" = ["S"]
+"{tests/*,dev.py,local_model.py}" = ["S"]

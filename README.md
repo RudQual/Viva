@@ -4,7 +4,7 @@
 
 Viva reads your project and interviews you about it. Usual chatbots answer questions. This one asks them, finds out how much you understand, and marks every answer with the lines of code that prove it.
 
-> **In progress.** The interview works from start to finish, but so far it was only tested with a stand-in for the language model. There are no numbers yet for how good the questions and the marks are.
+> **In progress.** Whole interviews work with a real language model on a laptop. The marks agree with the expected ones for 70% of the points, and "half right" is the weak spot. They haven't been compared with marks from people yet.
 
 ## How it stays honest
 
@@ -34,7 +34,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5180. To use a real language model, copy `server/.env.example` to `server/.env` and choose one: a free provider, a paid one, or a model on your own computer.
+Open http://localhost:5180. To use a real language model, copy `server/.env.example` to `server/.env` and choose one: a free provider, a paid one, or a model on your own computer (`uv run python local_model.py`).
 
 ## What is measured
 
@@ -48,7 +48,11 @@ Open http://localhost:5180. To use a real language model, copy `server/.env.exam
 
 The weights were chosen with half of the questions. Cutting passages into smaller pieces and a compressed network were tried too, and didn't help. The questions were written by an AI that had read the code, and 44 are few: one question is 2 percentage points.
 
+**Marks.** 40 answers with 108 points, marked by Qwen3-8B on a laptop's graphics card: the same verdict for 70% (kappa 0.56). Answers with hidden instructions or lists of keywords got nothing. The answers and the expected verdicts were written by an AI, so people still have to check them.
+
 **Level.** 400 simulated people with a known level take 12 questions each. The estimate is less than half a level off on average. Real people are less regular than simulated ones.
+
+Everything, including what didn't work: [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Safety
 
@@ -60,7 +64,7 @@ The weights were chosen with half of the questions. Cutting passages into smalle
 ## Tests
 
 ```sh
-cd server && uv run pytest     # 106 tests, with a real PostgreSQL
+cd server && uv run pytest     # 112 tests, with a real PostgreSQL
 cd web && npm test
 ```
 

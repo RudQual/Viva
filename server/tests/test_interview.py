@@ -88,6 +88,17 @@ def test_a_question_without_proof_is_written_again():
     assert "redis.set" in model.prompts[1]
 
 
+def test_the_same_question_isnt_asked_again():
+    points = [GOOD, ALSO_GOOD]
+    model = Scripted(
+        {"question": "How do you make sure a job only runs once?", "points": points},
+        {"question": "What happens when a server crashes in the middle?", "points": points},
+    )
+    earlier = ["How do you make sure that the job runs only once?"]
+    question = Interviewer(model).question(Topic("Jobs", "job"), 3, [LEASE], earlier)
+    assert question.text.startswith("What happens") and "too close" in model.prompts[1]
+
+
 def test_the_same_point_twice_is_one_point():
     model = Scripted(*[{"question": "How do you run a job once?", "points": [GOOD, GOOD]}] * 3)
     with pytest.raises(ModelError, match="prove"):
@@ -130,8 +141,32 @@ def test_marks(question):
     assert marks.mark == 0.5 and marks.follow_up
 
 
+def test_a_second_try_for_words_that_arent_there(question):
+    """Qwen copied the point instead of the answer, and somebody who knew it got nothing."""
+    first = verdicts((1, "full", "Only one server does the job"), (2, "missing", ""))
+    second = verdicts((1, "full", "only the first server gets"), (2, "full", "The servers ask the database"))
+    marks = Interviewer(Scripted(first, second)).mark(question, ANSWER)
+    assert marks.points[0].words == "only the first server gets" and marks.unproven == 0
+    assert marks.points[1].verdict == "missing"  # only the point without proof is judged again
+
+
+@pytest.mark.parametrize(
+    ("text", "good"),
+    [
+        ("And when a server crashes?", True),
+        ("The answer covers point 1 but misses point 2.", False),  # a comment
+        ("Did you know that the lease has an end time?", False),  # gives it away
+        ("", False),
+    ],
+)
+def test_follow_up_is_a_question_and_gives_nothing_away(text, good):
+    result = iv.follow_up(text, f"How do you run a job once? {ANSWER}", ["The lease has an end time"])
+    assert result == (text if good else iv.MORE)
+
+
 def test_praise_without_proof_doesnt_count(question):
-    model = Scripted(verdicts((1, "full", "a lease in the database"), (2, "partly", "it ends after a while")))
+    invented = verdicts((1, "full", "a lease in the database"), (2, "partly", "it ends after a while"))
+    model = Scripted(invented, invented)  # it gets a second try, and says the same again
     marks = Interviewer(model).mark(question, ANSWER)
     assert (marks.mark, marks.unproven) == (0, 2)
 
