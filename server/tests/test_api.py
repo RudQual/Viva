@@ -2,12 +2,17 @@ import io
 import threading
 import zipfile
 
+import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
+from viva.api.app import create_app
 from viva.interview.interviewer import Interviewer
 from viva.interviews import Interviews
 from viva.llm.client import ModelError
+from viva.llm.pretend import PretendModel
 from viva.projects import Library
+from viva.settings import Settings
 
 FILES = {
     "README.md": "# Shop\nA small shop. It has a cart and a login.",
@@ -301,3 +306,32 @@ def test_answers_that_are_too_long(person):
 
 def test_health(visitor):
     assert visitor().get("/healthz").status_code == visitor().get("/readyz").status_code == 200
+
+
+class Synonyms:
+    """Knows that some words mean the same. Every meaning has its own place in the numbers."""
+
+    MEANINGS = [("basket", "cart"), ("sign", "login"), ("shop",)]
+
+    def _numbers(self, text):
+        numbers = np.full(384, 0.01, dtype=np.float32)
+        for i, group in enumerate(self.MEANINGS):
+            numbers[i] += sum(word in text.lower() for word in group)
+        return numbers / np.linalg.norm(numbers)
+
+    question = _numbers
+
+    def passages(self, passages):
+        return np.array([self._numbers(f"{p.path} {p.text}") for p in passages])
+
+
+def test_search_by_meaning(pool, app, visitor):
+    config = Settings(_env_file=None, website="http://testserver", secure_cookies=False)
+    browser = TestClient(create_app(config, pool, PretendModel(), Synonyms()))
+    browser.post("/api/register", json={"email": "a@b.de", "password": "a long password"})
+    project, other = add_project(browser), add_project(browser, {"basket.py": "basket = basket_of_somebody_else()"})
+    assert Library(pool).search(project, "signing") == []
+    found = Library(pool, Synonyms()).search(project, "signing")
+    assert found[0].path == "login.py"
+    assert "basket.py" not in [p.path for p in found]
+    assert [p.path for p in Library(pool, Synonyms()).search(other, "cart")] == ["basket.py"]

@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
@@ -17,6 +18,7 @@ from viva.database import allowed
 from viva.interview.interviewer import MAX_ANSWER
 from viva.interviews import Interviews, Refused
 from viva.llm.client import Call, HttpModel, Model, ModelError
+from viva.search.meaning import Meaning
 from viva.settings import Settings
 from viva.sources.files import MAX_ZIP_BYTES, read_github, read_zip
 
@@ -51,9 +53,13 @@ class Answer(BaseModel):
     text: str = Field(max_length=MAX_ANSWER)
 
 
-def create_app(settings: Settings, pool: ConnectionPool, model: Model | None = None) -> FastAPI:
-    """`model` replaces the real language model, for tests."""
-    library = projects.Library(pool)
+def create_app(
+    settings: Settings, pool: ConnectionPool, model: Model | None = None, meaning: projects.Meanings | None = None
+) -> FastAPI:
+    """`model` and `meaning` replace the real ones, for tests."""
+    if not meaning and settings.meaning_folder:
+        meaning = Meaning(Path(settings.meaning_folder))
+    library = projects.Library(pool, meaning)
 
     def model_for(user_id: str) -> Model:
         with pool.connection() as db:
@@ -206,7 +212,7 @@ def create_app(settings: Settings, pool: ConnectionPool, model: Model | None = N
     def add_from_github(body: GithubProject, user: Me, later: BackgroundTasks) -> dict:
         name = body.link.strip().rstrip("/").removesuffix(".git").rsplit("/", 1)[-1] or "Project"
         project_id = _new_project(user, name)
-        later.add_task(projects.read, pool, project_id, lambda: read_github(body.link))
+        later.add_task(projects.read, pool, project_id, lambda: read_github(body.link), meaning)
         return {"id": project_id}
 
     @app.post("/api/projects/zip", status_code=202)
@@ -215,7 +221,7 @@ def create_app(settings: Settings, pool: ConnectionPool, model: Model | None = N
         if len(data) > MAX_ZIP_BYTES:
             raise HTTPException(413, "That's too big.")
         project_id = _new_project(user, (file.filename or "Project").removesuffix(".zip"))
-        later.add_task(projects.read, pool, project_id, lambda: read_zip(data))
+        later.add_task(projects.read, pool, project_id, lambda: read_zip(data), meaning)
         return {"id": project_id}
 
     @app.get("/api/projects")

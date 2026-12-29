@@ -10,6 +10,8 @@ from pathlib import Path
 from viva.sources.files import read_folder
 from viva.sources.passages import Passage, make_passages
 
+from .combine import combine
+from .meaning import Meaning, nearest
 from .words import WordIndex
 
 Search = Callable[[str, int], list[int]]
@@ -55,18 +57,37 @@ def score(found: Sequence[int | None]) -> Scores:
 
 
 def main() -> None:
-    """python -m viva.search.measure <project folder> <questions.json>"""
+    """python -m viva.search.measure <project folder> <questions.json> [folder of the model for meaning]"""
     folder, file = map(Path, sys.argv[1:3])
     questions = json.loads(file.read_text(encoding="utf-8"))["questions"]
     passages, _ = make_passages(read_folder(folder))
     # Only code: the documents of a project often explain the same thing, and that isn't a wrong answer
     passages = [p for p in passages if p.is_code]
 
-    started = time.perf_counter()
+    print(f"{len(questions)} questions, {len(passages)} passages\n")
     index = WordIndex(passages)
-    print(f"{len(questions)} questions, {len(passages)} passages, index {time.perf_counter() - started:.2f} s\n")
-    found = places(lambda q, n: [i for i, _ in index.search(q, n)], questions, passages)
-    print(f"words    {score(found)}\n")
+
+    def by_words(question: str, count: int) -> list[int]:
+        return [i for i, _ in index.search(question, count)]
+
+    found = places(by_words, questions, passages)
+    print(f"words    {score(found)}")
+    if len(sys.argv) > 3:
+        meaning = Meaning(Path(sys.argv[3]))
+        started = time.perf_counter()
+        numbers = meaning.passages(passages)
+        seconds = time.perf_counter() - started
+
+        def by_meaning(question: str, count: int) -> list[int]:
+            return nearest(meaning.question(question), numbers, count)
+
+        def by_both(question: str, count: int) -> list[int]:
+            return combine(by_words(question, 50), by_meaning(question, 50), count=count)
+
+        print(f"meaning  {score(places(by_meaning, questions, passages))}")
+        found = places(by_both, questions, passages)
+        print(f"both     {score(found)}\n\nturning the passages into numbers took {seconds:.0f} s")
+    print("\nNot in the top 5 of the last one:")
     for question, place in zip(questions, found, strict=True):
         if place is None or place > 5:
             print(f"  {place or '>10':>3}  {question['question']}")

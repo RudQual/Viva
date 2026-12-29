@@ -226,3 +226,13 @@ def test_the_skill_that_is_found_is_the_real_one():
         misses.append(abs(skill(done).value - real))
         first_guess.append(abs(skill([]).value - real))
     assert np.mean(misses) < 0.5 < np.mean(first_guess)
+
+
+def test_measuring_marks():
+    from viva.interview.measure import f1, kappa
+
+    pairs = [("full", "full"), ("full", "missing"), ("missing", "missing"), ("missing", "missing")]
+    assert f1(pairs, "full") == pytest.approx(2 / 3)
+    assert f1(pairs, "wrong") == 0
+    assert kappa(pairs) == pytest.approx(0.5)  # 75% the same, and luck alone gives 50%
+    assert kappa([("full", "full")]) == 1

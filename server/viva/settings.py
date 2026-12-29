@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     model_name: str = ""
     model_key: str = ""
 
+    meaning_folder: str = ""  # model.onnx and tokenizer.json. Empty: search by words only
+
     calls_per_day: int = 300  # for each person, so that nobody can use up the budget
     projects_per_person: int = 10
 
