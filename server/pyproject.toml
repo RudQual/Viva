@@ -1,0 +1,37 @@
+[project]
+name = "viva"
+version = "0.1.0"
+description = "An interviewer that reads your project, asks about it, and marks answers with proof"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "httpx>=0.27",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+    "numpy>=2.0",
+    "psycopg[binary,pool]>=3.2",
+    "pgvector>=0.3",
+    "pypdf>=5.0",
+    "python-multipart>=0.0.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "pixeltable-pgserver>=0.5; sys_platform != 'linux'",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
