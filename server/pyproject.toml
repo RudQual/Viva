@@ -27,6 +27,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # so that `pytest` finds viva, and not only `python -m pytest`
 addopts = "-q"
 
 [tool.ruff]
