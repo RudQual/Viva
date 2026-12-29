@@ -243,3 +243,17 @@ def test_real_code():
         if len(max(file.text.split("\n"), key=len)) < MAX_CHARS:
             check(file)
     assert any(f.path == "server/viva/sources/passages.py" for f in project)
+
+
+def test_what_a_file_says_about_itself():
+    def about(path, text):
+        return split(SourceFile(path, text))[-1].about
+
+    assert about("a.js", "// lease.js: one server only\n//\n// The rest.\nconst a = 1;\n// not this") == (
+        "lease.js: one server only The rest."
+    )
+    assert about("a.py", '"""Reads files.\n\nSafely.\n"""\n\nx = 1') == "Reads files. Safely."
+    assert about("a.py", '"""One line."""\n# no\nx = 1') == "One line."
+    assert about("a.css", "/* Look\n * of it */\na { }") == "Look of it"
+    assert about("a.js", "const a = 1;") == ""
+    assert about("a.md", "# Title") == ""

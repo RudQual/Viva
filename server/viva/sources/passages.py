@@ -24,6 +24,7 @@ class Passage:
     title: str  # the function or heading it's about
     text: str
     is_code: bool
+    about: str = ""  # the comment at the top of the file. It says what all of this is for
 
     @property
     def place(self) -> str:
@@ -116,8 +117,28 @@ def _split_long(lines: list[str], start: int) -> Iterable[tuple[int, int]]:
         begin += count
 
 
+_COMMENT = re.compile(r"""\s*(//|\#|/?\*|\"{3}|'{3}|--|<!--)""", re.X)
+
+
+def _about(lines: list[str]) -> str:
+    """The comment at the top of a file, up to 300 letters."""
+    found: list[str] = []
+    inside = False  # a Python docstring goes on without a sign on every line
+    for line in lines[:20]:
+        if inside or _COMMENT.match(line):
+            if line.count('"""') == 1 or line.count("'''") == 1:
+                inside = not inside
+            found.append(re.sub(r"^[\s/*#\"'<!-]+|[\s*/\"'>-]+$", "", line))
+            if not inside and line.rstrip().endswith(("*/", '"""', "'''")):
+                break
+        elif found:
+            break
+    return " ".join(filter(None, found))[:300]
+
+
 def split(file: SourceFile) -> list[Passage]:
     lines = file.text.split("\n")
+    about = _about(lines) if file.is_code else ""
     path = file.path
     cuts = None
     if path.endswith(".py"):
@@ -147,7 +168,7 @@ def split(file: SourceFile) -> list[Passage]:
             end -= 1
         if begin < end:
             body = lines[begin:end]
-            passages.append(Passage(path, begin + 1, end, _title(body, path), "\n".join(body), file.is_code))
+            passages.append(Passage(path, begin + 1, end, _title(body, path), "\n".join(body), file.is_code, about))
     return passages
 
 

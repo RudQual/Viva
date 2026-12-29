@@ -44,7 +44,7 @@ def words(text: str) -> list[str]:
 class WordIndex:
     def __init__(self, passages: Sequence[Passage], k1: float = 1.2, b: float = 0.75):
         # A word in the path or the title says more than one somewhere in the text, so those count three times
-        counts = [Counter(words(p.text) + 3 * words(f"{p.path} {p.title}")) for p in passages]
+        counts = [Counter(words(f"{p.about} {p.text}") + 3 * words(f"{p.path} {p.title}")) for p in passages]
         lengths = np.array([sum(c.values()) for c in counts], dtype=float)
         average = lengths.mean() if len(lengths) else 1.0
         self.size = len(passages)

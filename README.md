@@ -42,9 +42,11 @@ Open http://localhost:5180. To use a real language model, copy `server/.env.exam
 
 | | First | Top 5 | Top 10 |
 |---|---|---|---|
-| Words (BM25) | 2% | 25% | 34% |
+| Words (BM25), first version | 2% | 25% | 34% |
+| Words, meaning (bge-small), equal weight | 20% | 43% | 55% |
+| Words and meaning, with the comment at the top of the file as context | **23%** | **55%** | **66%** |
 
-That's the number to beat with search by meaning, which comes next. The questions were written by an AI that had read the code.
+The weights were chosen with half of the questions. Cutting passages into smaller pieces and a compressed network were tried too, and didn't help. The questions were written by an AI that had read the code, and 44 are few: one question is 2 percentage points.
 
 **Level.** 400 simulated people with a known level take 12 questions each. The estimate is less than half a level off on average. Real people are less regular than simulated ones.
 
@@ -58,13 +60,12 @@ That's the number to beat with search by meaning, which comes next. The question
 ## Tests
 
 ```sh
-cd server && uv run pytest     # 103 tests, with a real PostgreSQL
+cd server && uv run pytest     # 106 tests, with a real PostgreSQL
 cd web && npm test
 ```
 
 ## What comes next
 
-- [ ] Search by meaning, together with search by words
 - [ ] Measure the marks against marks from a person
 - [ ] A small model of our own that checks the marks
 - [ ] Docker files, monitoring of cost and quality

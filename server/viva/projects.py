@@ -11,7 +11,7 @@ from typing import Protocol
 import numpy as np
 from psycopg_pool import ConnectionPool
 
-from viva.search.combine import combine
+from viva.search.combine import WEIGHTS, combine
 from viva.search.words import WordIndex
 from viva.sources.files import SourceError, SourceFile
 from viva.sources.passages import Passage, make_passages
@@ -37,11 +37,13 @@ def read(
         numbers = meaning.passages(passages) if meaning else [None] * len(passages)
         with pool.connection() as db:
             with db.cursor().copy(
-                "COPY passages (project_id, position, path, start_line, end_line, title, text, is_code, meaning) "
-                "FROM STDIN"
+                "COPY passages (project_id, position, path, start_line, end_line, title, text, is_code, about, "
+                "meaning) FROM STDIN"
             ) as copy:
                 for i, p in enumerate(passages):
-                    copy.write_row((project_id, i, p.path, p.start, p.end, p.title, p.text, p.is_code, numbers[i]))
+                    copy.write_row(
+                        (project_id, i, p.path, p.start, p.end, p.title, p.text, p.is_code, p.about, numbers[i])
+                    )
             db.execute(
                 "UPDATE projects SET status = 'ready', files = %s, secrets = %s WHERE id = %s",
                 (len(files), secrets, project_id),
@@ -81,7 +83,7 @@ class Library:
                 return self._ready[project_id]
         with self._pool.connection() as db:
             rows = db.execute(
-                "SELECT path, start_line, end_line, title, text, is_code FROM passages "
+                "SELECT path, start_line, end_line, title, text, is_code, about FROM passages "
                 "WHERE project_id = %s ORDER BY position",
                 (project_id,),
             ).fetchall()
@@ -97,7 +99,7 @@ class Library:
         passages, index = self._get(project_id)
         by_words = [i for i, _ in index.search(query, 50)]
         by_meaning = self._by_meaning(project_id, query, 50) if self._meaning else []
-        found = [passages[i] for i in combine(by_words, by_meaning, count=count * 4)]
+        found = [passages[i] for i in combine(by_words, by_meaning, count=count * 4, weights=WEIGHTS)]
         # Questions are about how the project works. Tests only come when there is nothing better
         about_tests = "test" in query.lower()
         found.sort(key=lambda p: bool(_TEST.search(p.path)) and not about_tests)

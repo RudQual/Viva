@@ -10,7 +10,7 @@ from pathlib import Path
 from viva.sources.files import read_folder
 from viva.sources.passages import Passage, make_passages
 
-from .combine import combine
+from .combine import WEIGHTS, combine
 from .meaning import Meaning, nearest
 from .words import WordIndex
 
@@ -82,7 +82,7 @@ def main() -> None:
             return nearest(meaning.question(question), numbers, count)
 
         def by_both(question: str, count: int) -> list[int]:
-            return combine(by_words(question, 50), by_meaning(question, 50), count=count)
+            return combine(by_words(question, 50), by_meaning(question, 50), count=count, weights=WEIGHTS)
 
         print(f"meaning  {score(places(by_meaning, questions, passages))}")
         found = places(by_both, questions, passages)

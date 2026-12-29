@@ -60,6 +60,7 @@ def test_combine():
     assert combine([1, 2], []) == [1, 2]
     assert combine([1, 2, 3], count=2) == [1, 2]
     assert combine() == []
+    assert combine([1, 2], [3, 4], weights=[0.2, 1]) == [3, 4, 1, 2]
 
 
 def test_measuring():
