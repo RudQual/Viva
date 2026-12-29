@@ -3,6 +3,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
+from viva import accounts
 from viva.api.app import create_app
 from viva.database import connect, migrate
 from viva.llm.pretend import PretendModel
@@ -34,9 +35,11 @@ def model():
 
 
 @pytest.fixture
-def app(pool, model):
+def app(pool, model, monkeypatch):
+    monkeypatch.setitem(accounts._COST, "n", 2**4)  # slow on purpose, but not in every test
     with pool.connection() as db:
-        db.execute("TRUNCATE users, limits, model_calls CASCADE")
+        for table in ("users", "limits", "model_calls"):
+            db.execute(f"DELETE FROM {table}")
     config = Settings(_env_file=None, website="http://testserver", secure_cookies=False, projects_per_person=3)
     return create_app(config, pool, model)
 

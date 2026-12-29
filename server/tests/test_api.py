@@ -5,6 +5,7 @@ import zipfile
 import pytest
 
 from viva.interview.interviewer import Interviewer
+from viva.interviews import Interviews
 from viva.llm.client import ModelError
 from viva.projects import Library
 
@@ -217,31 +218,31 @@ def test_two_answers_at_the_same_moment(person, visitor, monkeypatch):
     browser = person()
     interview = begin(browser)
     ask(browser, interview)
-    both, real = threading.Barrier(2, timeout=3), Interviewer.mark
-    counted = []
+    both, real, looked, marked = threading.Barrier(2, timeout=5), Interviews._load, [], []
 
-    def slow_mark(self, *args):
-        counted.append(1)
-        both.wait()  # held until the other request had its turn
-        return real(self, *args)
+    def load(self, *args):
+        result = real(self, *args)
+        looked.append(1)
+        if len(looked) <= 2:
+            both.wait()  # now both have seen a question without an answer
+        return result
 
-    monkeypatch.setattr(Interviewer, "mark", slow_mark)
+    monkeypatch.setattr(Interviews, "_load", load)
+    real_mark = Interviewer.mark
+    monkeypatch.setattr(Interviewer, "mark", lambda *args: marked.append(1) or real_mark(*args))
     codes = []
 
-    def send(wait):
+    def send():
         other = visitor()
         other.cookies = browser.cookies
         codes.append(reply(other, interview, 1, "It says: if item.stock < 1").status_code)
-        if wait:
-            both.wait()
 
-    first = threading.Thread(target=send, args=(False,))
-    first.start()
-    while not counted:
-        pass
-    send(True)
-    first.join()
-    assert sorted(codes) == [200, 409] and len(counted) == 1
+    threads = [threading.Thread(target=send) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert sorted(codes) == [200, 409] and len(marked) == 1
 
 
 def test_when_the_model_fails_the_answer_can_be_sent_again(person, model, monkeypatch):
